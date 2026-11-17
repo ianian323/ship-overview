@@ -1,0 +1,32 @@
+import React from "react";
+import { render, cleanup, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ShippingProgress } from "../components/ShippingProgress";
+import { WmsQueries } from "./WmsQueries";
+import type { OutputType } from "../endpoints/shipping-orders_POST.schema";
+describe("出貨進度拆單顯示", () => {
+ afterEach(cleanup);
+ it("同一原始訂單多張WMS單篩選後只保留正確列", () => {
+  const row=(rowKey:string,lookupNumber:string)=>({rowKey,lookupNumber,stage:"PICK",status:"VALID",itemQuantity:null,itemLines:1,packageCount:null,createdInWmsAt:null,shippedAt:null,days:null,lastSeenAt:null,stageChangedAt:null,relatedShippedCount:0,exception:null,carrierName:"黑貓",trackingNumber:null,trackingStatus:null});
+  let data:OutputType={summary:{all:5,open:5,shipped:0,held:0,cancelled:0,openByStage:[]},rows:[row("a","SAME"),row("b","OTHER-1"),row("c","SAME"),row("d","OTHER-2"),row("e","SAME")],total:5,page:1,pageSize:50,lastUpdatedAt:"2026-10-16T03:36:37Z",coverageFrom:null};
+  let lastSort="";
+  spyOn(WmsQueries,"useShippingOrders").and.callFake(input=>{lastSort=input.sort;return {data,isError:false,isFetching:false} as ReturnType<typeof WmsQueries.useShippingOrders>});
+  spyOn(WmsQueries,"useSyncStatus").and.callFake(()=>({data:{running:null,lastSucceeded:null,lastFailed:null,coverageFrom:null}} as unknown as ReturnType<typeof WmsQueries.useSyncStatus>));
+  const client=new QueryClient();
+  const app=()=>React.createElement(QueryClientProvider,{client},React.createElement(MemoryRouter,null,React.createElement(ShippingProgress)));
+  const view=render(app());
+  expect(view.container.querySelectorAll("tbody tr").length).toBe(5);
+  expect(view.container.textContent).toContain("更新資料");
+  expect(view.container.querySelector("thead")?.textContent).not.toContain("包裹");
+  expect(lastSort).toBe("days_desc");
+  fireEvent.click(view.getByRole("button",{name:"進 WMS 時間，切換排序"}));
+  expect(lastSort).toBe("created_asc");
+  data={...data,rows:[row("a","SAME"),row("c","SAME"),row("e","SAME")],total:3};
+  view.rerender(app());
+  expect(view.container.querySelectorAll("tbody tr").length).toBe(3);
+  expect(view.container.textContent).not.toContain("OTHER-1");
+  expect(view.container.textContent).not.toContain("OTHER-2");
+  expect(view.container.textContent).toContain("不隨下方篩選變動");
+ });
+});

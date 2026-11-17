@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+:root {
+  /* Overlay layers */
+  --z-overlay: 400;
+
+  --z-spotlight: 1000; /* Tutorial spotlights/guided help */
+
+  /* System layers */
+  --z-critical: 2000; /* Critical system notifications */
+
+  /* spacing */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+}
+:root {
+  --background: #f5f6f8; --foreground: #233044;
+  --surface: #ffffff; --surface-foreground: #233044;
+  --sidebar: #18283f; --sidebar-foreground: #e4eaf3;
+  --card: #ffffff; --card-foreground: #233044;
+  --popup: #ffffff; --popup-foreground: #233044;
+  --primary: #233e62; --primary-foreground: #ffffff;
+  --secondary: #edf1f6; --secondary-foreground: #344f70;
+  --accent: #e7edf5; --accent-foreground: #233e62;
+  --muted: #f0f2f5; --muted-foreground: #68758a;
+  --success: #edf6f1; --success-foreground: #2a6d50;
+  --error: #fbefef; --error-foreground: #a34444;
+  --warning: #fff7e8; --warning-foreground: #8c621a;
+  --info: #edf2f9; --info-foreground: #3c577b; --info-hover: #e2eaf6; --info-active: #d6e0f0;
+  --border: #e1e5eb;
+  --font-family-base: 'Noto Sans TC', 'IBM Plex Sans', sans-serif;
+  --font-family-display: 'IBM Plex Sans', 'Noto Sans TC', sans-serif;
+  --font-family-monospace: 'IBM Plex Mono', monospace;
+  --font-family-cursive: 'Noto Sans TC', sans-serif;
+  --shadow: 0 1px 3px rgb(23 39 62 / 3%); --shadow-md: 0 5px 18px rgb(23 39 62 / 5%); --shadow-lg: 0 16px 38px rgb(23 39 62 / 8%); --shadow-focus: 0 0 0 3px rgb(35 62 98 / 14%);
+  --radius-sm: 4px; --radius: 8px; --radius-md: 10px; --radius-lg: 12px; --radius-full: 999px;
+  --animation-duration-fast: 150ms; --animation-duration-normal: 220ms; --animation-duration-slow: 350ms;
+  --chart-color-1: #233e62; --chart-color-2: #56708f; --chart-color-3: #8496ac; --chart-color-4: #a6b6c9; --chart-color-5: #d6dee8;
+}
+.dark {}

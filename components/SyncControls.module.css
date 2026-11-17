@@ -1,0 +1,12 @@
+.wrap { display:grid; gap:10px; }
+.spin { animation:spin 1s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.progress { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px 16px; font-size:12px; color:var(--secondary-foreground); display:grid; gap:10px; }
+.progress p { margin:0; }
+.bar { height:3px; background:var(--accent); overflow:hidden; border-radius:2px; }
+.bar span { display:block; width:30%; height:100%; background:var(--primary); animation:slide 1.2s ease-in-out infinite; }
+@keyframes slide { from { transform:translateX(-100%); } to { transform:translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .bar span, .spin { animation:none; } }
+.hint { font-size:12px; color:var(--muted-foreground); margin:0; }
+.alert { display:flex; gap:10px; padding:14px 16px; border:1px solid #e8c9c9; background:var(--error); color:var(--error-foreground); border-radius:var(--radius-md); font-size:13px; }
+.alert p { margin:3px 0 0; font-size:12px; line-height:1.7; }

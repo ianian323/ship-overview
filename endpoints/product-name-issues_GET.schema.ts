@@ -1,0 +1,5 @@
+import superjson from "superjson";
+export type HelpStatus="open"|"pending"|"completed";
+export type ProductNameIssue={sku:string;asnNumber:string;session:{host:string;date:string}|null;currentName:string|null;candidates:string[];status:HelpStatus;reason:string;needed:string;lastCheckedAt:string|null;triedSources:string[];handlingNote:string|null;resolution:string|null;updatedBy:string|null;updatedAt:string|null};
+export type OutputType={rows:ProductNameIssue[];summary:{checked:number;remaining:number;conflicts:number;open:number;pending:number;completed:number}};
+export async function getProductNameIssues(init?:RequestInit):Promise<OutputType>{const response=await fetch("/_api/product-name-issues",{...init,credentials:"include",headers:{"X-Shipping-Client":"1"},cache:"no-store"});const text=await response.text();if(response.status===401){window.dispatchEvent(new Event("shipping-session-expired"));throw new Error("登入已過期");}if(!response.ok)throw new Error("商品名稱待辦讀取失敗");return superjson.parse(text);}

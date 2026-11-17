@@ -1,0 +1,11 @@
+// Server-only structure inspection. Never returns raw payloads or field values.
+const fields = ["productName", "skuName", "itemName", "goodsName", "productTitle", "title", "name", "skuDescription", "retailDescription"] as const;
+const record = (v: unknown): Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
+function inspect(payload: unknown) {
+  const root = record(payload);
+  const describe = (value: unknown) => { const item = record(value); return { keys: Object.keys(item).filter(key => /^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(key)).slice(0, 60), nameFields: fields.filter(key => Object.prototype.hasOwnProperty.call(item, key)).map(key => ({ field: key, nonEmpty: typeof item[key] === "string" && !!String(item[key]).trim(), containsHan: typeof item[key] === "string" && /\p{Script=Han}/u.test(String(item[key])) })) }; };
+  const rows = Array.isArray(root.orderInfoList) ? root.orderInfoList : [];
+  const operations = rows.slice(0, 5).map(value => { const row = record(value); return { timeFields: Object.keys(row).filter(key => /^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(key) && /time|date/i.test(key)).map(field => ({ field, nonEmpty: row[field] != null && row[field] !== "" })), nestedFields: ["additionalInfoList", "shippingExceptionVO"].map(field => ({ field, present: row[field] != null, count: Array.isArray(row[field]) ? row[field].length : null, keys: describe(row[field]).keys, entries: Array.isArray(row[field]) ? row[field].slice(0, 5).map(value => describe(value).keys) : [] })) }; });
+  return { rootKeys: Object.keys(root).filter(key => /^[A-Za-z][A-Za-z0-9_]{0,60}$/.test(key)).slice(0, 60), orderCount: rows.length, operations, orders: rows.slice(0, 5).map(value => { const row = record(value); return { orderKeys: describe(row).keys, orderItems: Array.isArray(row.items) ? row.items.slice(0, 20).map(describe) : [], packages: Array.isArray(row.packages) ? row.packages.slice(0, 20).map(value => { const p = record(value); return { packageKeys: describe(p).keys, items: Array.isArray(p.packageContents) ? p.packageContents.slice(0, 50).map(describe) : [] }; }) : [] }; }) };
+}
+export const WmsResponseFields = Object.freeze({ inspect, nameFields: fields });

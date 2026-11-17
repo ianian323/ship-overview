@@ -1,0 +1,47 @@
+import { useMemo, useState } from "react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Clock3 } from "lucide-react";
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
+import { WmsQueries } from "../helpers/WmsQueries";
+import { WmsResultView } from "../helpers/WmsResultView";
+import { Skeleton } from "./Skeleton";
+import type { InputType, ArrivalLine } from "../endpoints/company-arrivals_POST.schema";
+import styles from "./CompanyArrivalOverview.module.css";
+
+type Period="all"|"today"|"7"|"30"|"month"|"previous"|"custom";
+function day(offset=0){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.now()-offset*86400000));const v=(key:string)=>parts.find(p=>p.type===key)?.value??"";return `${v("year")}-${v("month")}-${v("day")}`;}
+function dates(period:Period,customFrom:string,customTo:string){const today=day(),[year,month]=today.split("-").map(Number);
+  if(period==="today")return {from:today,to:today};
+  if(period==="7"||period==="30")return {from:day(Number(period)-1),to:today};
+  if(period==="month")return {from:`${year}-${String(month).padStart(2,"0")}-01`,to:today};
+  if(period==="previous"){const prev=new Date(Date.UTC(year,month-2,1));const y=prev.getUTCFullYear(),m=String(prev.getUTCMonth()+1).padStart(2,"0");return {from:`${y}-${m}-01`,to:new Date(Date.UTC(year,month-1,0)).toISOString().slice(0,10)};}
+  return period==="custom"?{...(customFrom?{from:customFrom}:{}),...(customTo?{to:customTo}:{})}:{};
+}
+const number=(value:number)=>value.toLocaleString("zh-TW");
+const fmt=(value:string|null)=>value?WmsResultView.time(value):"未提供";
+const stateLabel:Record<ArrivalLine["state"],string>={no_expected:"應到數量待確認",not_arrived:"尚未點收",partial:"部分點收",complete:"已到齊",over:"超收"};
+
+export function CompanyArrivalOverview(){
+  const [period,setPeriod]=useState<Period>("all"),[customFrom,setCustomFrom]=useState(""),[customTo,setCustomTo]=useState("");
+  const [expanded,setExpanded]=useState(false),[search,setSearch]=useState(""),[draft,setDraft]=useState(""),[state,setState]=useState<InputType["state"]>("all"),[sort,setSort]=useState<InputType["sort"]>("outstanding_desc"),[page,setPage]=useState(1);
+  const input=useMemo<InputType>(()=>({ ...dates(period,customFrom,customTo),search,state,sort,page }),[period,customFrom,customTo,search,state,sort,page]);
+  const query=WmsQueries.useCompanyArrivals(input),data=query.data,summary=data?.summary;
+  const changePeriod=(value:Period)=>{setPeriod(value);setPage(1);};
+  const chart=data?.trend.map(t=>({date:fmt(t.recordedAt).slice(5,16),received:t.received,outstanding:t.outstanding}))??[];
+  return <section className={styles.wrap} aria-label="公司整體商品到貨總覽">
+    <header className={styles.heading}><div><h2>公司整體商品到貨率（WMS 入庫單範圍）</h2><p>本數據統計目前已取得的倉庫採購入庫單，包含已歸屬及尚未歸屬直播場次的商品。尚未建立入庫單或尚未同步到倉庫的採購商品，不包含在內。</p></div></header>
+    <div className={styles.filters}><label>查看期間<select value={period} onChange={e=>changePeriod(e.target.value as Period)}><option value="all">全部期間</option><option value="today">今天</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="month">本月</option><option value="previous">上月</option><option value="custom">自訂日期</option></select></label>{period==="custom"&&<><label>起始日期<input type="date" value={customFrom} max={customTo||undefined} onChange={e=>{setCustomFrom(e.target.value);setPage(1);}}/></label><label>結束日期<input type="date" value={customTo} min={customFrom||undefined} onChange={e=>{setCustomTo(e.target.value);setPage(1);}}/></label></>}</div>
+    <p className={styles.scope}>統計依據：{data?.dateBasis??"WMS 入庫時間"}。最後成功同步：{data?fmt(data.lastUpdatedAt):"讀取中…"}。已取得入庫時間範圍：{data?.dataFrom?`${fmt(data.dataFrom)} 至 ${fmt(data.dataTo)}`:"—"}。</p>
+    {query.isError&&<p className={styles.error} role="alert"><AlertTriangle size={16}/>{query.error instanceof Error?query.error.message:"公司到貨資料暫時無法讀取。"}<button type="button" onClick={()=>void query.refetch()}>重試</button></p>}
+    <div className={styles.hero}><div className={styles.rate}><span>整體點收到貨率</span><strong>{summary?(summary.rate===null?"—":`${(summary.rate*100).toFixed(1)}%`):<Skeleton style={{width:130,height:45}}/>}</strong><small>逐項點收量以應到量為上限計算，超收不抵銷其他商品缺口。</small></div><div className={styles.progressArea}><div className={styles.progress} role="progressbar" aria-valuenow={summary?.rate===null?undefined:Math.round((summary?.rate??0)*100)} aria-valuemin={0} aria-valuemax={100}><span style={{width:`${Math.min(100,Math.max(0,(summary?.rate??0)*100))}%`}}/></div><div className={styles.pair}><span>已點收 {summary?number(summary.received):"…"} 件</span><span>尚未點收 {summary?number(summary.outstanding):"…"} 件</span></div></div></div>
+    <div className={styles.cards}><Metric label="有效採購入庫單" value={summary?.asns} unit="張"/><Metric label="應到商品" value={summary?.expected} unit="件"/><Metric label="已上架商品" value={summary?.putaway} unit="件"/><Metric label="尚有未到齊商品的入庫單" value={summary?.incompleteAsns} unit="張"/></div>
+    {summary&&<div className={styles.facts}><span>已到齊 {number(summary.complete)} 項</span><span>部分到貨 {number(summary.partial)} 項</span><span>完全未到貨 {number(summary.notArrived)} 項</span><span>超收 {number(summary.over)} 項</span><span>應到數量待確認 {number(summary.invalidExpected)} 項</span></div>}
+    <p className={styles.scope}>「商品項」指一張入庫單中的一筆商品明細；不同入庫單即使 SKU 相同也分開計算。{summary&&summary.possibleCorrections>0&&`另有 ${number(summary.possibleCorrections)} 張單據標記為可能補單／重建關係待確認，尚未擅自排除。`}</p>
+    <div className={styles.bottom}><section className={styles.panel}><h3>商品到貨趨勢</h3>{chart.length>1?<div className={styles.chart}><ResponsiveContainer width="100%" height={210}><LineChart data={chart}><CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="date" tick={{fontSize:10}}/><YAxis tick={{fontSize:10}}/><Tooltip/><Legend/><Line dataKey="received" name="已點收" stroke="var(--chart-color-1)" dot={false}/><Line dataKey="outstanding" name="尚未點收" stroke="var(--chart-color-3)" dot={false}/></LineChart></ResponsiveContainer></div>:<p className={styles.scope}>從 {data?.trendSince?fmt(data.trendSince):"本次啟用後"} 開始累積同步快照；目前尚不足兩次紀錄，沒有可呈現的歷史變化。</p>}<small className={styles.scope}>每個點是一次成功同步後的整體狀態，並非過去每日實際點收量；日期篩選只影響上方總覽與下方清單。</small></section>
+    <section className={styles.panel}><h3>需要關注</h3><p>目前尚有 <b>{summary?number(summary.outstanding):"…"}</b> 件未完成點收，涉及 <b>{summary?number(summary.incompleteAsns):"…"}</b> 張入庫單；其中 <b>{data?number(data.longOpenAsns):"…"}</b> 張自 WMS 入庫時間起已超過 7 天。</p><p>有 <b>{summary?number(summary.invalidExpected):"…"}</b> 項缺少有效應到數量；這些項目不列入到貨率分母。</p>{!!data?.attention.length&&<div className={styles.attention}><strong>未點收較多的入庫單</strong>{data.attention.map(a=><div key={a.asnNumber}><code>{a.asnNumber}</code><span>{number(a.outstanding)} 件・{a.items} 項</span></div>)}</div>}<p>以上是資料提醒，無法據此判定未點收原因或責任。</p></section></div>
+    <button type="button" className={styles.expand} onClick={()=>setExpanded(v=>!v)}>{expanded?"收起未到貨商品":"查看未到貨商品"} {summary?`（${number(summary.notArrived+summary.partial)} 項）`:""}</button>
+    {expanded&&<div className={styles.panel}><div className={styles.listHead}><form onSubmit={e=>{e.preventDefault();setSearch(draft.trim());setPage(1);}}><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="搜尋商品名稱、SKU、入庫單或場次"/><button type="submit">搜尋</button></form><select aria-label="到貨狀態" value={state} onChange={e=>{setState(e.target.value as InputType["state"]);setPage(1);}}><option value="all">全部未到貨</option><option value="not_arrived">尚未點收</option><option value="partial">部分點收</option><option value="no_expected">應到數量待確認</option></select><select aria-label="排序方式" value={sort} onChange={e=>{setSort(e.target.value as InputType["sort"]);setPage(1);}}><option value="outstanding_desc">未點收最多</option><option value="rate_asc">到貨率最低</option><option value="arrival_asc">入庫時間最早</option><option value="arrival_desc">入庫時間最新</option><option value="session_asc">直播場次</option><option value="name_asc">商品名稱</option></select></div>
+      <div className={styles.tableWrap}><table><thead><tr><th>商品／SKU</th><th>入庫單／場次</th><th>應到</th><th>已點收</th><th>未點收</th><th>狀態</th><th>入庫時間／最後同步</th></tr></thead><tbody>{data?.rows.map(r=><tr key={`${r.asnNumber}|${r.lineIndex}`}><td><strong>{r.name||"商品名稱未取得"}</strong><code>{r.sku||"商品編號未取得"}</code></td><td><code>{r.asnNumber}</code><small>{r.session||"場次待確認"}</small>{r.possibleCorrection&&<small>補單關係待確認</small>}</td><td>{r.expected??"待確認"}</td><td>{number(r.received)}</td><td>{r.outstanding===null?"待確認":number(r.outstanding)}</td><td>{stateLabel[r.state]}</td><td>{fmt(r.arrivalTime)}<small>同步：{fmt(r.lastSeenAt)}</small></td></tr>)}{data&&data.rows.length===0&&<tr><td colSpan={7}>沒有符合條件的未到貨商品。</td></tr>}</tbody></table></div>
+      {data&&<div className={styles.pager}><span>共 {number(data.total)} 項・第 {page} / {Math.max(1,Math.ceil(data.total/data.pageSize))} 頁</span><button type="button" disabled={page<=1} onClick={()=>setPage(v=>v-1)} aria-label="上一頁"><ChevronLeft size={16}/></button><button type="button" disabled={page*data.pageSize>=data.total} onClick={()=>setPage(v=>v+1)} aria-label="下一頁"><ChevronRight size={16}/></button></div>}</div>}
+  </section>;
+}
+function Metric({label,value,unit}:{label:string;value:number|undefined;unit:string}){return <div className={styles.metric}><span>{label}</span><strong>{value===undefined?<Skeleton style={{width:75,height:25}}/>:<>{number(value)}<small> {unit}</small></>}</strong></div>;}

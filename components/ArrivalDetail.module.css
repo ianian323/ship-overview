@@ -1,0 +1,33 @@
+.wrap { display:grid; gap:10px; }
+.summary { display:flex; gap:12px; align-items:center; }
+.rate { font-family:var(--font-family-monospace); font-size:26px; font-weight:500; line-height:1; min-width:84px; }
+.rate[data-tone="done"] { color:var(--success-foreground); }
+.rate[data-tone="mid"] { color:var(--warning-foreground); }
+.rate[data-tone="low"] { color:var(--error-foreground); }
+.summaryText { display:grid; gap:2px; font-size:11px; color:var(--muted-foreground); }
+.summaryText strong { font-size:12px; color:var(--foreground); }
+.bar { height:8px; background:var(--muted); border-radius:var(--radius-full); overflow:hidden; }
+.bar.thin { height:5px; }
+.bar i { display:block; height:100%; border-radius:inherit; background:var(--chart-color-2); }
+.bar i[data-tone="done"] { background:#3f8a64; }
+.bar i[data-tone="mid"] { background:#c4953b; }
+.bar i[data-tone="low"] { background:var(--error-foreground); }
+.items { list-style:none; margin:4px 0 0; padding:0; display:grid; gap:10px; max-height:520px; overflow:auto; }
+.compact .items { max-height:360px; }
+.items li { display:grid; gap:4px; padding-bottom:10px; border-bottom:1px solid var(--border); }
+.items li:last-child { border-bottom:0; }
+.itemHead { display:flex; justify-content:space-between; gap:10px; font-size:12px; }
+.name { line-height:1.5; }
+.itemPct { font-family:var(--font-family-monospace); white-space:nowrap; }
+.itemMeta { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:11px; color:var(--muted-foreground); }
+.itemMeta code { font-family:var(--font-family-monospace); }
+.itemMeta b { color:var(--foreground); font-weight:600; }
+.state { color:var(--secondary-foreground); }
+.items li[data-state="not_arrived"] .state { color:var(--error-foreground); font-weight:600; }
+.items li[data-state="partial"] .state { color:var(--warning-foreground); font-weight:600; }
+.items li[data-state="complete"] .state, .items li[data-state="over"] .state { color:var(--success-foreground); }
+.sources { font-size:11px; color:var(--secondary-foreground); margin:0; line-height:1.6; }
+.inferred { font-size:10px; padding:0 5px; border-radius:var(--radius-sm); border:1px solid var(--border); color:var(--muted-foreground); }
+.note { font-size:10px; color:var(--muted-foreground); margin:0; line-height:1.6; }
+.error, .empty { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted-foreground); margin:0; }
+.error { color:var(--error-foreground); }
